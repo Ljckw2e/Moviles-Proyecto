@@ -2,8 +2,11 @@ package com.example.proyecto
 
 import android.app.DatePickerDialog
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -22,6 +25,8 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
     private enum class Modo { DIA, RANGO, MES, ANIO }
 
     private val todas = "Todas las categorías"
+    private val meses:Array<CharSequence> = arrayOf("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
     private var modo = Modo.DIA
     private var categoria = todas
     private var fechaIni: Calendar? = null
@@ -30,12 +35,13 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
     private lateinit var adapter: EventoAdapter
     private lateinit var btnFecha: MaterialButton
     private lateinit var tvVacio: TextView
+    private lateinit var actvCategoria: MaterialAutoCompleteTextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         val rv = view.findViewById<RecyclerView>(R.id.rvConsulta)
-        val actvCategoria = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvCategoria)
+        actvCategoria = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvCategoria)
         val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.toggleModo)
         val btnLimpiar = view.findViewById<MaterialButton>(R.id.btnLimpiar)
         btnFecha = view.findViewById(R.id.btnFecha)
@@ -51,15 +57,7 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
 
-        // Filtro por categoría
-        val categorias = listOf(todas, "Reunión", "Entrega de proyecto", "Práctica", "Examen", "Otro")
-        actvCategoria.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, categorias))
-        actvCategoria.setText(todas, false)
-        actvCategoria.setOnItemClickListener { _, _, pos, _ ->
-            categoria = categorias[pos]
-            aplicarFiltros()
-        }
-
+        // Filtro por categoría: se llena en cargarCategorias() con los tipos de Configuración
         // Filtro por Día / Rango / Mes / Año
         toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -76,22 +74,7 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
         }
         toggle.check(R.id.btnDia)
 
-        btnFecha.setOnClickListener {
-            if (modo == Modo.RANGO) {
-                elegirFecha { ini ->
-                    elegirFecha { fin ->
-                        if (fin.before(ini)) { fechaIni = fin; fechaFin = ini } else { fechaIni = ini; fechaFin = fin }
-                        aplicarFiltros()
-                    }
-                }
-            } else {
-                elegirFecha { f ->
-                    fechaIni = f
-                    fechaFin = null
-                    aplicarFiltros()
-                }
-            }
-        }
+        btnFecha.setOnClickListener { alPulsarFecha() }
 
         btnLimpiar.setOnClickListener {
             categoria = todas
@@ -102,6 +85,34 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Refresca tipos y lista: pudieron cambiar en Configuración o al dar de alta un evento.
+        cargarCategorias()
+        aplicarFiltros()
+    }
+    private fun alPulsarFecha() {
+        when (modo) {
+            Modo.DIA -> elegirFecha { f ->
+                fechaIni = f
+                fechaFin = null
+                aplicarFiltros()
+            }
+            Modo.RANGO -> elegirFecha { ini ->
+                elegirFecha { fin ->
+                    if (fin.before(ini)) { fechaIni = fin; fechaFin = ini } else { fechaIni = ini; fechaFin = fin }
+                    aplicarFiltros()
+                }
+            }
+            Modo.MES -> elegirMes()
+            Modo.ANIO -> pedirAnio("Año") { anio ->
+                fechaIni = Calendar.getInstance().apply { clear(); set(Calendar.YEAR, anio) }
+                fechaFin = null
+                aplicarFiltros()
+            }
+        }
+    }
+
     private fun elegirFecha(alElegir: (Calendar) -> Unit) {
         val hoy = Calendar.getInstance()
         DatePickerDialog(requireContext(), { _, y, m, d ->
@@ -109,8 +120,61 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
         }, hoy.get(Calendar.YEAR), hoy.get(Calendar.MONTH), hoy.get(Calendar.DAY_OF_MONTH)).show()
     }
 
+
+    /** Primero el mes (lista) y después el año (caja numérica). */
+    private fun elegirMes() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Elige el mes")
+            .setItems(meses) { _, mes ->
+                pedirAnio("Año de ${meses[mes]}") { anio ->
+                    fechaIni = Calendar.getInstance().apply { clear(); set(anio, mes, 1) }
+                    fechaFin = null
+                    aplicarFiltros()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun pedirAnio(titulo: String, alElegir: (Int) -> Unit) {
+        val input = EditText(requireContext()).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "Ej. 2026"
+            setText(Calendar.getInstance().get(Calendar.YEAR).toString())
+        }
+        val contenedor = FrameLayout(requireContext()).apply {
+            val margen = (20 * resources.displayMetrics.density).toInt()
+            setPadding(margen, 0, margen, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(titulo)
+            .setView(contenedor)
+            .setPositiveButton("Aceptar") { _, _ ->
+                val anio = input.text.toString().toIntOrNull()
+                if (anio == null || anio !in 1900..2100) {
+                    Toast.makeText(requireContext(), "Escribe un año válido (1900-2100)", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                alElegir(anio)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun cargarCategorias() {
+        val opciones = listOf(todas) + EventoRepository.tipos()
+        actvCategoria.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, opciones))
+        if (categoria !in opciones) categoria = todas
+        actvCategoria.setText(categoria, false)
+        actvCategoria.setOnItemClickListener { _, _, pos, _ ->
+            categoria = opciones[pos]
+            aplicarFiltros()
+        }
+    }
+
     private fun aplicarFiltros() {
-        var lista: List<Evento> = EventoRepository.eventos
+        var lista: List<Evento> = EventoRepository.todos()
         if (categoria != todas) lista = lista.filter { it.categoria == categoria }
 
         val ini = fechaIni
@@ -159,7 +223,7 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
                 aplicarFiltros()
             }
             .setNeutralButton("Eliminar") { _, _ ->
-                EventoRepository.eventos.remove(ev)
+                EventoRepository.actualizar(ev)
                 aplicarFiltros()
             }
             .setNegativeButton("Cancelar", null)
