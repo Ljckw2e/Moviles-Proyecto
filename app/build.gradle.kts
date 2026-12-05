@@ -16,6 +16,16 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // App key de Dropbox (dropbox.com/developers > tu app > Settings > App key).
+        // Se usa en el código y en el esquema de regreso "db-<key>" del AndroidManifest.
+        val dropboxAppKey = "PEGA_AQUI_TU_APP_KEY"
+        manifestPlaceholders["dropboxAppKey"] = dropboxAppKey
+        resValue("string", "dropbox_app_key", dropboxAppKey)
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     buildTypes {
@@ -43,6 +53,9 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.material)
     implementation(libs.osmdroid.android)
+    implementation(libs.dropbox.core.sdk)
+    implementation(libs.dropbox.android.sdk)
+    implementation(libs.play.services.auth)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

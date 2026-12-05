@@ -63,6 +63,23 @@ object EventoRepository {
         helper.writableDatabase.delete(EventoDB.TABLA_TIPOS, "nombre = ?", arrayOf(nombre))
     }
 
+    /** Borra todo y guarda los tipos y eventos dados, en una sola transacción (para restaurar). */
+    fun reemplazarTodo(tipos: List<String>, eventos: List<Evento>) {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete(EventoDB.TABLA, null, null)
+            db.delete(EventoDB.TABLA_TIPOS, null, null)
+            tipos.distinct().forEach { nombre ->
+                db.insert(EventoDB.TABLA_TIPOS, null, ContentValues().apply { put("nombre", nombre) })
+            }
+            eventos.forEach { db.insert(EventoDB.TABLA, null, valores(it)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun ordenados(lista: List<Evento>): List<Evento> =
         lista.sortedWith(compareBy<Evento>({ it.fechaDate() }, { it.hora }))
 
