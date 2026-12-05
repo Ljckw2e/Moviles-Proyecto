@@ -8,7 +8,7 @@ La app respalda y restaura todos los eventos y tipos en un archivo `organizador_
 2. Elige **Scoped access** y luego **App folder**, y ponle un nombre.
 3. En la pestaña **Permissions**, marca `files.content.write` y `files.content.read`, y presiona **Submit**.
 4. En **Settings**, copia el **App key**.
-5. Pégalo en `app/build.gradle.kts`, en la línea `val dropboxAppKey = "PEGA_AQUI_TU_APP_KEY"`, y sincroniza Gradle.
+5. Abre `local.properties` (en la raíz del proyecto; no se sube a git) y agrega la línea `DROPBOX_APP_KEY=tu_app_key`. Luego sincroniza Gradle.
 6. Mientras la app esté en "Development", solo tu cuenta de Dropbox puede iniciar sesión. Para usar otra cuenta, presiona **Enable additional users** en Settings.
 
 El respaldo queda en `Dropbox/Aplicaciones/<nombre de tu app>/`.

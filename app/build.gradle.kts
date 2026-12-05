@@ -17,9 +17,13 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // App key de Dropbox (dropbox.com/developers > tu app > Settings > App key).
-        // Se usa en el código y en el esquema de regreso "db-<key>" del AndroidManifest.
-        val dropboxAppKey = "n6zjnwxtjvz1g2h"
+        // App key de Dropbox. Se lee de local.properties (que NO se sube a git) con la línea:
+        //   DROPBOX_APP_KEY=tu_app_key
+        val propiedadesLocales = java.util.Properties().apply {
+            val archivo = rootProject.file("local.properties")
+            if (archivo.exists()) archivo.inputStream().use { load(it) }
+        }
+        val dropboxAppKey = propiedadesLocales.getProperty("DROPBOX_APP_KEY") ?: "PEGA_AQUI_TU_APP_KEY"
         manifestPlaceholders["dropboxAppKey"] = dropboxAppKey
         resValue("string", "dropbox_app_key", dropboxAppKey)
     }
