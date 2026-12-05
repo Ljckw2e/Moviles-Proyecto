@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
+
+// App key de Dropbox. Se lee de local.properties (que NO se sube a git) con la línea:
+//   DROPBOX_APP_KEY=tu_app_key
+val propiedadesLocales = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+val dropboxAppKey: String = propiedadesLocales.getProperty("DROPBOX_APP_KEY") ?: "PEGA_AQUI_TU_APP_KEY"
 
 android {
     namespace = "com.example.proyecto"
@@ -17,13 +27,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // App key de Dropbox. Se lee de local.properties (que NO se sube a git) con la línea:
-        //   DROPBOX_APP_KEY=tu_app_key
-        val propiedadesLocales = java.util.Properties().apply {
-            val archivo = rootProject.file("local.properties")
-            if (archivo.exists()) archivo.inputStream().use { load(it) }
-        }
-        val dropboxAppKey = propiedadesLocales.getProperty("DROPBOX_APP_KEY") ?: "PEGA_AQUI_TU_APP_KEY"
+        // App key de Dropbox: se toma de local.properties (ver arriba).
         manifestPlaceholders["dropboxAppKey"] = dropboxAppKey
         resValue("string", "dropbox_app_key", dropboxAppKey)
     }
