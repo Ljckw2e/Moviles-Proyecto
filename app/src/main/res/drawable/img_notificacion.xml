@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Imagen que acompaña la notificación del recordatorio: calendario con campana. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Fondo circular -->
+    <path android:fillColor="#3F51B5"
+        android:pathData="M48,0a48,48 0,1 1,0 96a48,48 0,1 1,0 -96z" />
+    <!-- Hoja del calendario -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M22,28h52v44a4,4 0,0 1,-4 4h-44a4,4 0,0 1,-4 -4z" />
+    <!-- Encabezado rojo -->
+    <path android:fillColor="#E53935"
+        android:pathData="M26,22h44a4,4 0,0 1,4 4v10h-52v-10a4,4 0,0 1,4 -4z" />
+    <!-- Argollas -->
+    <path android:fillColor="#FFFFFF" android:pathData="M34,16h6v12h-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M56,16h6v12h-6z" />
+    <!-- Campana -->
+    <path android:fillColor="#FFB300"
+        android:pathData="M48,42c-7,0 -12,5 -12,12v8l-4,4v2h32v-2l-4,-4v-8c0,-7 -5,-12 -12,-12z" />
+    <path android:fillColor="#FFB300"
+        android:pathData="M43,70h10a5,5 0,0 1,-10 0z" />
+</vector>

@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class EventoDB(context: Context) :
-    SQLiteOpenHelper(context,"Organizador.db", null,2){
+    SQLiteOpenHelper(context,"Organizador.db", null,3){
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -19,7 +19,9 @@ class EventoDB(context: Context) :
                 status TEXT NOT NULL,
                 ubicacion TEXT NOT NULL,
                 contacto TEXT NOT NULL,
-                recordatorio TEXT NOT NULL
+                recordatorio TEXT NOT NULL,
+                lat REAL,
+                lon REAL
             )
             """.trimIndent()
         )
@@ -29,6 +31,11 @@ class EventoDB(context: Context) :
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         //  se agrega la tabla de tipos de evento.
         if (oldVersion < 2) crearTipos(db)
+        // Versión 3: coordenadas de la ubicación elegida en el mapa.
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE $TABLA ADD COLUMN lat REAL")
+            db.execSQL("ALTER TABLE $TABLA ADD COLUMN lon REAL")
+        }
     }
 
     private fun crearTipos(db: SQLiteDatabase) {

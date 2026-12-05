@@ -13,7 +13,10 @@ data class Evento(
     var status: String,
     var ubicacion: String,
     var contacto: String,
-    var recordatorio: String
+    var recordatorio: String,
+    // Coordenadas elegidas en el mapa (null si el evento no tiene punto en el mapa).
+    var lat: Double? = null,
+    var lon: Double? = null
 ) {
     fun fechaDate(): Date? = try {
         FORMATO.parse(fecha)

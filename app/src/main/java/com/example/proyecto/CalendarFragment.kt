@@ -23,7 +23,10 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         val rv = view.findViewById<RecyclerView>(R.id.rvEventosDia)
         tvVacio = view.findViewById(R.id.tvVacio)
 
-        adapter = EventoAdapter(emptyList())
+        adapter = EventoAdapter(
+            emptyList(),
+            onUbicacion = { startActivity(MapaActivity.ver(requireContext(), it)) }
+        )
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
 

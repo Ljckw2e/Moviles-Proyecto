@@ -1,5 +1,6 @@
 package com.example.proyecto
 
+import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.net.Uri
@@ -26,6 +27,22 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
     private var chipsCategoria: ChipGroup? = null
     private var etContacto: TextInputEditText? = null
     private var tilContacto: TextInputLayout? = null
+    private var etUbicacionRef: TextInputEditText? = null
+
+    // Punto elegido en el mapa y el texto que se puso con él.
+    private var latElegida: Double? = null
+    private var lonElegida: Double? = null
+    private var textoDelMapa: String? = null
+
+    private val seleccionarUbicacion =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val datos = r.data ?: return@registerForActivityResult
+            if (r.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            latElegida = datos.getDoubleExtra(MapaActivity.EXTRA_LAT, 0.0)
+            lonElegida = datos.getDoubleExtra(MapaActivity.EXTRA_LON, 0.0)
+            textoDelMapa = datos.getStringExtra(MapaActivity.EXTRA_DIRECCION)
+            etUbicacionRef?.setText(textoDelMapa)
+        }
 
     // Abre la lista de contactos del celular. El selector entrega acceso temporal
     // de lectura al contacto elegido, por eso no hace falta pedir READ_CONTACTS.
@@ -67,8 +84,13 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
         etCont.setOnClickListener { abrirContactos() }
         tilCont.setEndIconOnClickListener { abrirContactos() }
 
+        etUbicacionRef = etUbicacion
         tilUbicacion.setEndIconOnClickListener {
-            Toast.makeText(requireContext(), "El selector de mapa se agrega en la siguiente entrega", Toast.LENGTH_SHORT).show()
+            seleccionarUbicacion.launch(
+                MapaActivity.elegir(requireContext()).putExtra(
+                    MapaActivity.EXTRA_DIRECCION, etUbicacion.text.toString().trim()
+                )
+            )
         }
 
         btnGuardar.setOnClickListener {
@@ -102,17 +124,20 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
             val recordatorio = chipsRecordatorio.findViewById<Chip>(chipsRecordatorio.checkedChipId)
                 ?.text?.toString() ?: "Sin recordatorio"
 
-            EventoRepository.insertar(
-                Evento(
-                    0, categoria!!,
-                    etFecha.text.toString(), etHora.text.toString(),
-                    etDescripcion.text.toString().trim(),
-                    actvStatus.text.toString(),
-                    etUbicacion.text.toString().trim(),
-                    etCont.text.toString().trim(),
-                    recordatorio
-                )
+            val nuevo = Evento(
+                0, categoria!!,
+                etFecha.text.toString(), etHora.text.toString(),
+                etDescripcion.text.toString().trim(),
+                actvStatus.text.toString(),
+                etUbicacion.text.toString().trim(),
+                etCont.text.toString().trim(),
+                recordatorio,
+                // Si el usuario cambió a mano el texto del mapa, las coordenadas ya no aplican.
+                lat = if (etUbicacion.text.toString() == textoDelMapa) latElegida else null,
+                lon = if (etUbicacion.text.toString() == textoDelMapa) lonElegida else null
             )
+            val id = EventoRepository.insertar(nuevo)
+            if (id > 0) Recordatorios.programar(requireContext(), nuevo.copy(id = id))
             Toast.makeText(requireContext(), "Evento guardado", Toast.LENGTH_SHORT).show()
 
             val opciones = NavOptions.Builder().setPopUpTo(R.id.bottom_home, true).build()
@@ -145,6 +170,7 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
         chipsCategoria = null
         etContacto = null
         tilContacto = null
+        etUbicacionRef = null
         super.onDestroyView()
     }
 

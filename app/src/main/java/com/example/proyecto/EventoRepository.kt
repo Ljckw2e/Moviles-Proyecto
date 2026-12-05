@@ -21,9 +21,14 @@ object EventoRepository {
         return lista
     }
 
-    fun insertar(e: Evento) {
-        helper.writableDatabase.insert(EventoDB.TABLA, null, valores(e))
-    }
+    /** Inserta el evento y devuelve su id nuevo (lo usa el recordatorio). */
+    fun insertar(e: Evento): Int =
+        helper.writableDatabase.insert(EventoDB.TABLA, null, valores(e)).toInt()
+
+    fun porId(id: Int): Evento? =
+        helper.readableDatabase
+            .query(EventoDB.TABLA, null, "id = ?", arrayOf(id.toString()), null, null, null)
+            .use { c -> if (c.moveToFirst()) leer(c) else null }
 
     fun actualizar(e: Evento) {
         helper.writableDatabase.update(
@@ -93,8 +98,15 @@ object EventoRepository {
         status = c.texto("status"),
         ubicacion = c.texto("ubicacion"),
         contacto = c.texto("contacto"),
-        recordatorio = c.texto("recordatorio")
+        recordatorio = c.texto("recordatorio"),
+        lat = c.decimal("lat"),
+        lon = c.decimal("lon")
     )
+
+    private fun Cursor.decimal(col: String): Double? {
+        val i = getColumnIndexOrThrow(col)
+        return if (isNull(i)) null else getDouble(i)
+    }
 
     private fun valores(e: Evento) = ContentValues().apply {
         put("categoria", e.categoria)
@@ -105,5 +117,10 @@ object EventoRepository {
         put("ubicacion", e.ubicacion)
         put("contacto", e.contacto)
         put("recordatorio", e.recordatorio)
+        if (e.lat != null && e.lon != null) {
+            put("lat", e.lat); put("lon", e.lon)
+        } else {
+            putNull("lat"); putNull("lon")
+        }
     }
 }

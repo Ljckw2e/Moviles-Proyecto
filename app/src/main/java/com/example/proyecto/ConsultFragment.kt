@@ -1,6 +1,10 @@
 package com.example.proyecto
 
+import android.app.Activity
 import android.app.DatePickerDialog
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -37,6 +41,30 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
     private lateinit var tvVacio: TextView
     private lateinit var actvCategoria: MaterialAutoCompleteTextView
 
+    // Evento que se está modificando mientras está abierto el selector de contacto o el mapa.
+    private var eventoEditando: Evento? = null
+
+    private val cambiarContacto =
+        registerForActivityResult(ActivityResultContracts.PickContact()) { uri: Uri? ->
+            val ev = eventoEditando ?: return@registerForActivityResult
+            eventoEditando = null
+            val nombre = uri?.let { nombreDeContacto(it) } ?: return@registerForActivityResult
+            ev.contacto = nombre
+            guardarCambio(ev, "Contacto actualizado")
+        }
+
+    private val cambiarUbicacion =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val ev = eventoEditando ?: return@registerForActivityResult
+            eventoEditando = null
+            val datos = r.data
+            if (r.resultCode != Activity.RESULT_OK || datos == null) return@registerForActivityResult
+            ev.lat = datos.getDoubleExtra(MapaActivity.EXTRA_LAT, 0.0)
+            ev.lon = datos.getDoubleExtra(MapaActivity.EXTRA_LON, 0.0)
+            ev.ubicacion = datos.getStringExtra(MapaActivity.EXTRA_DIRECCION) ?: ev.ubicacion
+            guardarCambio(ev, "Ubicación actualizada")
+        }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -49,10 +77,8 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
 
         adapter = EventoAdapter(
             emptyList(),
-            onClick = { mostrarDialogoEstatus(it) },
-            onUbicacion = {
-                Toast.makeText(requireContext(), "Mapa de: ${it.ubicacion}", Toast.LENGTH_SHORT).show()
-            }
+            onClick = { mostrarOpciones(it) },
+            onUbicacion = { startActivity(MapaActivity.ver(requireContext(), it)) }
         )
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
@@ -212,6 +238,23 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
         }
     }
 
+    /** Al tocar un evento: modificar estatus, contacto o ubicación, o eliminarlo. */
+    private fun mostrarOpciones(ev: Evento) {
+        val opciones = arrayOf("Cambiar estatus", "Cambiar contacto", "Cambiar ubicación", "Eliminar evento")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("${ev.categoria} · ${ev.fecha} ${ev.hora}")
+            .setItems(opciones) { _, which ->
+                when (which) {
+                    0 -> mostrarDialogoEstatus(ev)
+                    1 -> { eventoEditando = ev; cambiarContacto.launch(null) }
+                    2 -> { eventoEditando = ev; cambiarUbicacion.launch(MapaActivity.elegir(requireContext(), ev)) }
+                    3 -> confirmarEliminar(ev)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     private fun mostrarDialogoEstatus(ev: Evento) {
         val opciones = arrayOf("Pendiente", "Aplazado", "Realizado")
         var elegido = opciones.indexOf(ev.status).coerceAtLeast(0)
@@ -220,13 +263,37 @@ class ConsultFragment : Fragment(R.layout.fragment_consult) {
             .setSingleChoiceItems(opciones, elegido) { _, which -> elegido = which }
             .setPositiveButton("Actualizar") { _, _ ->
                 ev.status = opciones[elegido]
-                aplicarFiltros()
-            }
-            .setNeutralButton("Eliminar") { _, _ ->
-                EventoRepository.actualizar(ev)
-                aplicarFiltros()
+                guardarCambio(ev, "Estatus actualizado")
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
+
+    private fun confirmarEliminar(ev: Evento) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Eliminar evento")
+            .setMessage("¿Eliminar \"${ev.descripcion}\" del ${ev.fecha}?")
+            .setPositiveButton("Eliminar") { _, _ ->
+                EventoRepository.eliminar(ev)
+                Recordatorios.cancelar(requireContext(), ev.id)
+                aplicarFiltros()
+                Toast.makeText(requireContext(), "Evento eliminado", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** Guarda el evento modificado y reprograma su recordatorio con los datos nuevos. */
+    private fun guardarCambio(ev: Evento, mensaje: String) {
+        EventoRepository.actualizar(ev)
+        Recordatorios.programar(requireContext(), ev)
+        // onResume vuelve a filtrar al regresar del selector; aquí cubre el caso del diálogo.
+        if (isResumed) aplicarFiltros()
+        Toast.makeText(requireContext(), mensaje, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun nombreDeContacto(uri: Uri): String? =
+        requireContext().contentResolver
+            .query(uri, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
 }
