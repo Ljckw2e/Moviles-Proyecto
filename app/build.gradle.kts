@@ -19,7 +19,7 @@ android {
 
         // App key de Dropbox (dropbox.com/developers > tu app > Settings > App key).
         // Se usa en el código y en el esquema de regreso "db-<key>" del AndroidManifest.
-        val dropboxAppKey = "PEGA_AQUI_TU_APP_KEY"
+        val dropboxAppKey = "n6zjnwxtjvz1g2h"
         manifestPlaceholders["dropboxAppKey"] = dropboxAppKey
         resValue("string", "dropbox_app_key", dropboxAppKey)
     }
