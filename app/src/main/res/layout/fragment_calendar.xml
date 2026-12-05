@@ -5,12 +5,57 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <CalendarView
-        android:id="@+id/calendarView"
+    <!-- Encabezado: mes anterior / mes y año / mes siguiente -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnMesAnterior"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Mes anterior"
+            android:src="@drawable/ic_chevron_left"
+            android:tint="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvMes"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnMesSiguiente"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Mes siguiente"
+            android:src="@drawable/ic_chevron_right"
+            android:tint="?attr/colorOnSurface" />
+    </LinearLayout>
+
+    <!-- Nombres de los días (la semana empieza en domingo) -->
+    <LinearLayout
+        android:id="@+id/filaSemana"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvDiasMes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:nestedScrollingEnabled="false" />
 
     <TextView
+        android:id="@+id/tvDiaSeleccionado"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

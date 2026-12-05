@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celda de un día del calendario: número y punto si hay eventos -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tvNumeroDia"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+    <View
+        android:id="@+id/puntoEvento"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:background="@drawable/punto_evento" />
+</LinearLayout>
