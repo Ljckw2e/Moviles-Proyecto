@@ -17,7 +17,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -54,9 +55,9 @@ class MapaActivity : AppCompatActivity() {
         mapa = findViewById(R.id.mapView)
         tvDireccion = findViewById(R.id.tvDireccion)
         btnConfirmar = findViewById(R.id.btnConfirmar)
-        // Mosaicos de CARTO (datos de OpenStreetMap). Gratis y sin clave; el servidor
-        // oficial de OpenStreetMap bloquea las apps con "Access blocked".
-        mapa.setTileSource(MOSAICOS_CARTO)
+        // Mosaicos de Esri (World Street Map), gratis y sin clave. El servidor oficial de
+        // OpenStreetMap bloquea las apps ("Access blocked") y CARTO ahora pide clave.
+        mapa.setTileSource(MOSAICOS_ESRI)
         mapa.setMultiTouchControls(true)
         mapa.controller.setZoom(5.0)
         mapa.controller.setCenter(CENTRO_MEXICO)
@@ -208,15 +209,16 @@ class MapaActivity : AppCompatActivity() {
         const val EXTRA_SOLO_VER = "solo_ver"
         private val CENTRO_MEXICO = GeoPoint(23.6345, -102.5528)
 
-        private val MOSAICOS_CARTO = XYTileSource(
-            "CartoVoyager", 0, 19, 256, ".png",
-            arrayOf(
-                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
-            ),
-            "© OpenStreetMap contributors © CARTO"
-        )
+        /** Esri pide las coordenadas en orden z/y/x, por eso se arma la URL a mano. */
+        private val MOSAICOS_ESRI = object : OnlineTileSourceBase(
+            "EsriWorldStreetMap", 0, 19, 256, ".jpg",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"),
+            "Tiles © Esri"
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String =
+                baseUrl + MapTileIndex.getZoom(pMapTileIndex) + "/" +
+                    MapTileIndex.getY(pMapTileIndex) + "/" + MapTileIndex.getX(pMapTileIndex)
+        }
 
         /** Intent para elegir una ubicación (opcionalmente partiendo de una ya guardada). */
         fun elegir(context: Context, e: Evento? = null): Intent =
