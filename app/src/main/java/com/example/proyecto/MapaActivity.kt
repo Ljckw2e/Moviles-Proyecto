@@ -17,7 +17,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -42,8 +42,8 @@ class MapaActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // osmdroid pide identificar la app ante el servidor de mosaicos.
-        Configuration.getInstance().userAgentValue = packageName
+        // Identificación de la app ante el servidor de mosaicos.
+        Configuration.getInstance().userAgentValue = "OrganizadorEventos/1.0 (Android; proyecto escolar)"
         setContentView(R.layout.activity_mapa)
 
         val soloVer = intent.getBooleanExtra(EXTRA_SOLO_VER, false)
@@ -54,7 +54,9 @@ class MapaActivity : AppCompatActivity() {
         mapa = findViewById(R.id.mapView)
         tvDireccion = findViewById(R.id.tvDireccion)
         btnConfirmar = findViewById(R.id.btnConfirmar)
-        mapa.setTileSource(TileSourceFactory.MAPNIK)
+        // Mosaicos de CARTO (datos de OpenStreetMap). Gratis y sin clave; el servidor
+        // oficial de OpenStreetMap bloquea las apps con "Access blocked".
+        mapa.setTileSource(MOSAICOS_CARTO)
         mapa.setMultiTouchControls(true)
         mapa.controller.setZoom(5.0)
         mapa.controller.setCenter(CENTRO_MEXICO)
@@ -205,6 +207,16 @@ class MapaActivity : AppCompatActivity() {
         const val EXTRA_DIRECCION = "direccion"
         const val EXTRA_SOLO_VER = "solo_ver"
         private val CENTRO_MEXICO = GeoPoint(23.6345, -102.5528)
+
+        private val MOSAICOS_CARTO = XYTileSource(
+            "CartoVoyager", 0, 19, 256, ".png",
+            arrayOf(
+                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
+            ),
+            "© OpenStreetMap contributors © CARTO"
+        )
 
         /** Intent para elegir una ubicación (opcionalmente partiendo de una ya guardada). */
         fun elegir(context: Context, e: Evento? = null): Intent =
