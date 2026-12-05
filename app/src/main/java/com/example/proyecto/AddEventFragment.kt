@@ -2,10 +2,13 @@ package com.example.proyecto
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.net.Uri
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
@@ -20,10 +23,23 @@ import java.util.Locale
 
 class AddEventFragment : Fragment(R.layout.fragment_add_event) {
 
+    private var chipsCategoria: ChipGroup? = null
+    private var etContacto: TextInputEditText? = null
+    private var tilContacto: TextInputLayout? = null
+
+    // Abre la lista de contactos del celular. El selector entrega acceso temporal
+    // de lectura al contacto elegido, por eso no hace falta pedir READ_CONTACTS.
+    private val seleccionarContacto =
+        registerForActivityResult(ActivityResultContracts.PickContact()) { uri: Uri? ->
+            val nombre = uri?.let { nombreDeContacto(it) } ?: return@registerForActivityResult
+            etContacto?.setText(nombre)
+            tilContacto?.error = null
+        }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val chipsCategoria = view.findViewById<ChipGroup>(R.id.chipGroupCategoria)
+        chipsCategoria = view.findViewById(R.id.chipGroupCategoria)
         val chipsRecordatorio = view.findViewById<ChipGroup>(R.id.chipGroupRecordatorio)
         val tilDescripcion = view.findViewById<TextInputLayout>(R.id.tilDescripcion)
         val tilFecha = view.findViewById<TextInputLayout>(R.id.tilFecha)
@@ -34,20 +50,22 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
         val etHora = view.findViewById<TextInputEditText>(R.id.etHora)
         val etUbicacion = view.findViewById<TextInputEditText>(R.id.etUbicacion)
         val actvStatus = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvStatus)
-        val actvContacto = view.findViewById<MaterialAutoCompleteTextView>(R.id.actvContacto)
         val btnGuardar = view.findViewById<MaterialButton>(R.id.btnGuardar)
+        val etCont = view.findViewById<TextInputEditText>(R.id.etContacto)
+        val tilCont = view.findViewById<TextInputLayout>(R.id.tilContacto)
+        etContacto = etCont
+        tilContacto = tilCont
 
         val estatus = listOf("Pendiente", "Realizado", "Aplazado")
         actvStatus.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, estatus))
         actvStatus.setText(estatus[0], false)
 
-
-        val contactos = listOf("Alejandro", "María López", "Carlos Ramírez", "Ana Torres")
-        actvContacto.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, contactos))
-        actvContacto.setText(contactos[0], false)
-
         etFecha.setOnClickListener { mostrarDatePicker(etFecha) }
         etHora.setOnClickListener { mostrarTimePicker(etHora) }
+
+        val abrirContactos = { seleccionarContacto.launch(null) }
+        etCont.setOnClickListener { abrirContactos() }
+        tilCont.setEndIconOnClickListener { abrirContactos() }
 
         tilUbicacion.setEndIconOnClickListener {
             Toast.makeText(requireContext(), "El selector de mapa se agrega en la siguiente entrega", Toast.LENGTH_SHORT).show()
@@ -68,19 +86,30 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
                 tilHora.error = "Elige la hora"; valido = false
             } else tilHora.error = null
 
+            if (etCont.text.isNullOrBlank()) {
+                tilCont.error = "Elige un contacto"; valido = false
+            } else tilCont.error = null
+
+            val grupo = chipsCategoria
+            val categoria = grupo?.findViewById<Chip>(grupo.checkedChipId)?.text?.toString()
+            if (categoria == null) {
+                Toast.makeText(requireContext(), "Agrega un tipo de evento en Configuración", Toast.LENGTH_LONG).show()
+                valido = false
+            }
+
             if (!valido) return@setOnClickListener
 
-            val categoria = view.findViewById<Chip>(chipsCategoria.checkedChipId).text.toString()
-            val recordatorio = view.findViewById<Chip>(chipsRecordatorio.checkedChipId).text.toString()
+            val recordatorio = chipsRecordatorio.findViewById<Chip>(chipsRecordatorio.checkedChipId)
+                ?.text?.toString() ?: "Sin recordatorio"
 
-            EventoRepository.eventos.add(
+            EventoRepository.insertar(
                 Evento(
-                    EventoRepository.nuevoId(), categoria,
+                    0, categoria!!,
                     etFecha.text.toString(), etHora.text.toString(),
                     etDescripcion.text.toString().trim(),
                     actvStatus.text.toString(),
                     etUbicacion.text.toString().trim(),
-                    actvContacto.text.toString(),
+                    etCont.text.toString().trim(),
                     recordatorio
                 )
             )
@@ -90,6 +119,39 @@ class AddEventFragment : Fragment(R.layout.fragment_add_event) {
             findNavController().navigate(R.id.bottom_home, null, opciones)
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        cargarCategorias()
+    }
+
+    /** Las categorías vienen de Configuración; se conserva la elegida si sigue existiendo. */
+    private fun cargarCategorias() {
+        val grupo = chipsCategoria ?: return
+        val previa = grupo.findViewById<Chip>(grupo.checkedChipId)?.text?.toString()
+        val tipos = EventoRepository.tipos()
+        val seleccion = previa ?: tipos.firstOrNull()
+        grupo.removeAllViews()
+        tipos.forEach { nombre ->
+            grupo.addView(Chip(requireContext()).apply {
+                text = nombre
+                isCheckable = true
+                isChecked = nombre == seleccion
+            })
+        }
+    }
+
+    override fun onDestroyView() {
+        chipsCategoria = null
+        etContacto = null
+        tilContacto = null
+        super.onDestroyView()
+    }
+
+    private fun nombreDeContacto(uri: Uri): String? =
+        requireContext().contentResolver
+            .query(uri, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
 
     private fun mostrarDatePicker(editText: TextInputEditText) {
         val c = Calendar.getInstance()

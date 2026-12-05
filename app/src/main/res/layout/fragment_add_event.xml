@@ -29,44 +29,7 @@
                 android:layout_height="wrap_content"
                 app:selectionRequired="true"
                 app:singleLine="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipReunion"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="Reunión" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipEntrega"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Entrega de proyecto" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipPractica"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Práctica" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipExamen"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Examen" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipOtro"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Otro" />
-            </com.google.android.material.chip.ChipGroup>
+                app:singleSelection="true"/>
         </HorizontalScrollView>
 
         <LinearLayout
@@ -144,7 +107,7 @@
             android:id="@+id/tilUbicacion"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="67dp"
             android:layout_marginTop="12dp"
             android:hint="Ubicación"
             app:endIconDrawable="@drawable/ic_location"
@@ -159,17 +122,16 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilContacto"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="Contacto">
+            android:layout_height="60dp"
+            app:endIconDrawable="@drawable/ic_contact"
+            app:endIconMode="custom">
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/actvContacto"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etContacto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none" />
+                android:hint="Contacto" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView

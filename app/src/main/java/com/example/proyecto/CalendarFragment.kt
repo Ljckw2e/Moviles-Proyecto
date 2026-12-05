@@ -13,11 +13,13 @@ import java.util.Locale
 class CalendarFragment : Fragment(R.layout.fragment_calendar) {
 
     private lateinit var adapter: EventoAdapter
+    private lateinit var Calendar:CalendarView
     private lateinit var tvVacio: TextView
+    private var fechaSeleccionada = ""
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val calendarView = view.findViewById<CalendarView>(R.id.calendarView)
+        Calendar = view.findViewById<CalendarView>(R.id.calendarView)
         val rv = view.findViewById<RecyclerView>(R.id.rvEventosDia)
         tvVacio = view.findViewById(R.id.tvVacio)
 
@@ -25,14 +27,22 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         rv.layoutManager = LinearLayoutManager(requireContext())
         rv.adapter = adapter
 
-        mostrarDia(Evento.FORMATO.format(Date(calendarView.date)))
-        calendarView.setOnDateChangeListener { _, y, m, d ->
-            mostrarDia(String.format(Locale.getDefault(), "%02d/%02d/%04d", d, m + 1, y))
+        fechaSeleccionada = Evento.FORMATO.format(Date(Calendar.date))
+        Calendar.setOnDateChangeListener { _, y, m, d ->
+            fechaSeleccionada = String.format(Locale.getDefault(), "%02d/%02d/%04d", d, m + 1, y)
+            mostrarDia()
         }
     }
 
-    private fun mostrarDia(fecha: String) {
-        val lista = EventoRepository.ordenados(EventoRepository.eventos.filter { it.fecha == fecha })
+    override fun onResume() {
+        super.onResume()
+        mostrarDia()
+    }
+
+    private fun mostrarDia() {
+        val lista = EventoRepository.ordenados(
+            EventoRepository.todos().filter { it.fecha == fechaSeleccionada }
+        )
         adapter.actualizar(lista)
         tvVacio.visibility = if (lista.isEmpty()) View.VISIBLE else View.GONE
     }
